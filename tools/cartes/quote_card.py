@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Quote cards 1080x1080 — #TheStreetSweeper (charte Ronel Kouakep)
+Quote cards 1080x1350 (4:5) — #TheStreetSweeper (charte Ronel Kouakep)
 ================================================================
 
 Génère les cartes-citations carrées de la chaîne.
@@ -22,10 +22,13 @@ Usage minimal :
     quote_card.make_card("Ma citation.", author="Nom Auteur",
                          outfile="sortie.jpg")
 
-Réglages par défaut validés : texte aligné à GAUCHE, auteur aligné à DROITE,
-#TheStreetSweeper en HAUT à droite, bloc descendu (v_shift=42), tout le texte
-en BLANC (pas de chute en or sauf demande explicite), auteur toujours en GRAS
-et en or.
+Réglages par défaut (16/12/2026, demande de Ronel) : format 4:5 1080x1350,
+texte et auteur CENTRÉS, tout le contenu dans la zone centrale pour rester
+lisible dans la grille Instagram (vignettes en 3:4, qui coupent ~34 px de
+chaque côté d'une image 4:5 et ~135 px d'une image carrée).
+#TheStreetSweeper en HAUT à droite (dans la zone sûre), tout le texte en BLANC
+(pas de chute en or sauf demande explicite), auteur toujours en GRAS et en or.
+Ancien format carré : make_card(..., square=True).
 """
 
 from PIL import Image, ImageDraw, ImageFont
@@ -37,7 +40,7 @@ FONT_DIR = os.path.join(BASE_DIR, "fonts")
 ASSET_DIR = os.path.join(BASE_DIR, "assets")
 
 PATTERN = os.path.join(ASSET_DIR, "pattern01.jpg")
-BG_IMG = os.path.join(ASSET_DIR, "bg_1080.jpg")
+BG_IMG = os.path.join(ASSET_DIR, "bg_1080x1350.jpg")
 
 F_BODY = os.path.join(FONT_DIR, "BaiJamjuree-Regular.ttf")
 F_EMPH = os.path.join(FONT_DIR, "BaiJamjuree-Bold.ttf")
@@ -45,13 +48,15 @@ F_AUTHOR = os.path.join(FONT_DIR, "BaiJamjuree-Bold.ttf")
 F_TAG = os.path.join(FONT_DIR, "BaiJamjuree-MediumItalic.ttf")
 
 # ---------------------------------------------------------------- charte
-SIZE = 1080                       # format carré
+W = 1080                          # largeur
+H = 1350                          # hauteur (4:5)
+SIZE = W                          # compatibilité
 RICH_BLACK = (2, 25, 35)          # #021923
 GOLD = (249, 181, 19)             # #F9B513 Selective Yellow
 WHITE = (255, 255, 255)
-MARGIN = 35                       # marge du cadre or
+MARGIN = 60                       # marge du cadre or (hors zone coupée en grille)
 BORDER_W = 2                      # épaisseur du cadre
-PAD = 48                          # retrait du texte par rapport au cadre
+PAD = 70                          # retrait du texte par rapport au cadre
 TILE = 280                        # taille de tuile du pattern
 TILE_ALPHA = 110                  # ~43 % d'opacité
 HASHTAG = "#TheStreetSweeper"
@@ -59,7 +64,7 @@ HASHTAG = "#TheStreetSweeper"
 
 # ---------------------------------------------------------------- fond
 def build_bg(force=False):
-    """Construit assets/bg_1080.jpg : pattern tuilé à 43 % sur Rich Black."""
+    """Construit assets/bg_1080x1350.jpg : pattern tuilé à 43 % sur Rich Black."""
     if os.path.exists(BG_IMG) and not force:
         return
     import numpy as np
@@ -76,15 +81,15 @@ def build_bg(force=False):
     pa[pa[:, :, :3].sum(axis=2) > 200] = [2, 25, 35, 255]
     panel = Image.fromarray(pa.astype("uint8"))
 
-    canvas = Image.new("RGBA", (SIZE, SIZE), RICH_BLACK + (255,))
+    canvas = Image.new("RGBA", (W, H), RICH_BLACK + (255,))
     panel = panel.resize((TILE, TILE), Image.LANCZOS)
     px = panel.load()
     for y in range(TILE):
         for x in range(TILE):
             r, g, b, _ = px[x, y]
             px[x, y] = (r, g, b, TILE_ALPHA)
-    for ty in range(0, SIZE, TILE):
-        for tx in range(0, SIZE, TILE):
+    for ty in range(0, H, TILE):
+        for tx in range(0, W, TILE):
             canvas.alpha_composite(panel, (tx, ty))
     canvas.convert("RGB").save(BG_IMG, quality=95)
 
@@ -119,7 +124,7 @@ def line_h(f):
 def tier(n):
     """Paliers lissés : (taille de départ, largeur max, interligne)."""
     if n <= 50:
-        return 96, 800, 1.20
+        return 96, 780, 1.20
     if n <= 180:
         return 72, 660, 1.22
     if n <= 280:
@@ -154,8 +159,8 @@ def make_card(body,
               emphasis="",
               invert=False,
               author_bold=True,
-              text_align="left",
-              author_align="right",
+              text_align="center",
+              author_align="center",
               hashtag_pos="top",
               v_shift=42,
               author_size=44,
@@ -163,7 +168,8 @@ def make_card(body,
               block_gap=52,
               author_gap=50,
               max_w=None,
-              font_size=None):
+              font_size=None,
+              square=False):
     """
     body        texte principal (blanc par défaut). '\\n' = coupe forcée.
     author      signature, affichée « — Nom », toujours en or.
@@ -172,8 +178,8 @@ def make_card(body,
                 par défaut TOUT le texte est blanc, sans chute.
     invert      inverse les rôles : bloc du haut en or/gras, bas en blanc.
     author_bold False pour un auteur en Regular (reste en or).
-    text_align  'left' (défaut) | 'center' | 'right'
-    author_align'right' (défaut) | 'center' | 'left'
+    text_align  'center' (défaut) | 'left' | 'right'
+    author_align'center' (défaut) | 'right' | 'left'
     hashtag_pos 'top' (défaut, en haut à droite) | 'bottom'
     v_shift     décalage vertical du bloc texte+auteur (42 par défaut,
                 pour équilibrer avec le hashtag en haut).
@@ -181,6 +187,7 @@ def make_card(body,
     font_size   force la taille du corps (sinon palier + auto-ajustement).
     """
     build_bg()
+    cw, ch = (W, W) if square else (W, H)
 
     body, emphasis = smart(body), smart(emphasis)
     cap, mw, lg = tier(len((body or "") + (emphasis or "")))
@@ -195,14 +202,15 @@ def make_card(body,
     efont, ecol = (F_BODY, WHITE) if invert else (F_EMPH, GOLD)
     afont = F_AUTHOR if author_bold else F_BODY
 
-    img = Image.open(BG_IMG).convert("RGB").resize((SIZE, SIZE))
+    img = Image.open(BG_IMG).convert("RGB").crop((0, 0, cw, ch))
     d = ImageDraw.Draw(img, "RGBA")
-    d.rectangle([MARGIN, MARGIN, SIZE - MARGIN, SIZE - MARGIN],
+    d.rectangle([MARGIN, MARGIN, cw - MARGIN, ch - MARGIN],
                 outline=GOLD, width=BORDER_W)
     ft = ImageFont.truetype(F_TAG, tag_size)
+    mw = min(mw, cw - 2 * (MARGIN + PAD))
 
     # auto-ajustement : on réduit jusqu'à tenir dans la zone sûre
-    avail_h = SIZE - 2 * MARGIN - 150
+    avail_h = ch - 2 * MARGIN - 170
     fsize = cap
     while fsize >= 28:
         a_sz = min(author_size, max(28, int(fsize * 0.6)))
@@ -213,12 +221,12 @@ def make_card(body,
             break
         fsize -= 2
 
-    y = (SIZE - h) / 2 + v_shift
-    cx = SIZE / 2
+    y = (ch - h) / 2 + v_shift
+    cx = cw / 2
 
     def anchor_x(align):
         if align == "right":
-            return SIZE - MARGIN - PAD, "ra"
+            return cw - MARGIN - PAD, "ra"
         if align == "left":
             return MARGIN + PAD, "la"
         return cx, "ma"
@@ -239,11 +247,11 @@ def make_card(body,
         d.text((ax, y), f"— {author}", font=fa, fill=GOLD, anchor=aanc)
 
     if hashtag_pos == "top":
-        d.text((SIZE - 55, MARGIN + 22), HASHTAG, font=ft, fill=GOLD,
+        d.text((cw - MARGIN - 22, MARGIN + 22), HASHTAG, font=ft, fill=GOLD,
                anchor="ra")
     else:
-        d.text((SIZE - 55, SIZE - 65), HASHTAG, font=ft, fill=GOLD,
-               anchor="rs")
+        d.text((cw - MARGIN - 22, ch - MARGIN - 30), HASHTAG, font=ft,
+               fill=GOLD, anchor="rs")
 
     img.save(outfile, quality=95)
     print(f"Saved {outfile} | taille texte {fsize}")

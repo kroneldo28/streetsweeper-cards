@@ -23,7 +23,7 @@ Usage :
 from PIL import Image, ImageDraw, ImageFont
 import quote_card as qc
 
-SIZE = qc.SIZE
+W, H = qc.W, qc.H
 GOLD = qc.GOLD
 WHITE = qc.WHITE
 MARGIN = qc.MARGIN
@@ -38,7 +38,7 @@ def make_numbered(intro,
                   item_gap=30,
                   author_gap=54,
                   v_shift=42,
-                  max_w=760,
+                  max_w=740,
                   author_size=44,
                   tag_size=27):
     """
@@ -48,13 +48,13 @@ def make_numbered(intro,
     """
     qc.build_bg()
 
-    img = Image.open(qc.BG_IMG).convert("RGB").resize((SIZE, SIZE))
+    img = Image.open(qc.BG_IMG).convert("RGB").crop((0, 0, W, H))
     d = ImageDraw.Draw(img, "RGBA")
-    d.rectangle([MARGIN, MARGIN, SIZE - MARGIN, SIZE - MARGIN],
+    d.rectangle([MARGIN, MARGIN, W - MARGIN, H - MARGIN],
                 outline=GOLD, width=qc.BORDER_W)
 
     ft = ImageFont.truetype(qc.F_TAG, tag_size)
-    d.text((SIZE - 55, MARGIN + 22), qc.HASHTAG, font=ft, fill=GOLD,
+    d.text((W - MARGIN - 22, MARGIN + 22), qc.HASHTAG, font=ft, fill=GOLD,
            anchor="ra")
 
     fb = ImageFont.truetype(qc.F_BODY, fsize)     # texte
@@ -62,7 +62,6 @@ def make_numbered(intro,
     fa = ImageFont.truetype(qc.F_AUTHOR, author_size)
     lh = qc.line_h(fb) * line_gap
 
-    x0 = MARGIN + qc.PAD
 
     blocks = []
     if intro:
@@ -80,7 +79,14 @@ def make_numbered(intro,
     h += item_gap                      # espace après l'intro
     h += author_gap + qc.line_h(fa)
 
-    y = (SIZE - h) / 2 + v_shift
+    # bloc centré : alignement à gauche à l'intérieur, bloc au milieu
+    widest = 0
+    for kind, lines in blocks:
+        off = 0 if kind == "intro" else d.textlength(kind + " ", font=fn)
+        for ln in lines:
+            widest = max(widest, off + d.textlength(ln, font=fb))
+    x0 = (W - widest) / 2
+    y = (H - h) / 2 + v_shift
     for kind, lines in blocks:
         if kind == "intro":
             for ln in lines:
@@ -97,8 +103,7 @@ def make_numbered(intro,
             y += item_gap
 
     y += author_gap
-    d.text((SIZE - MARGIN - qc.PAD, y), f"— {author}", font=fa,
-           fill=GOLD, anchor="ra")
+    d.text((W / 2, y), f"— {author}", font=fa, fill=GOLD, anchor="ma")
 
     img.save(outfile, quality=95)
     print(f"Saved {outfile}")
