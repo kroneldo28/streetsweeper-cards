@@ -39,7 +39,7 @@ def story(serie, accroche, ors, out):
     f2 = F('BaiJamjuree-Regular.ttf', 44)
     d.text(((W - d.textlength(serie, font=f2)) / 2, y + 100), serie, font=f2, fill=WHITE)
     # accroche
-    ors = {o.strip().lower() for o in ors.split(',') if o.strip()}
+    ors = {o.strip().strip('.,!?:;').lower() for o in ors.split(',') if o.strip()}; accroche = qc.smart(accroche); serie = qc.smart(serie)
     sz = 120
     while True:
         f = F('BaiJamjuree-Bold.ttf', sz); lines = wrap(d, accroche.split(), f, 900)
