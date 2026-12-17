@@ -13,10 +13,10 @@ GOLD, WHITE, BLACK = (249, 181, 19), (255, 255, 255), (2, 25, 35)
 LOGO = os.path.expanduser('~/logo-kouakep-v2.png') if os.path.exists(os.path.expanduser('~/logo-kouakep-v2.png')) else '/home/claude/logo-kouakep-v2.png'
 
 def fond():
-    # Charte 3 bis (stories) : motif Kouakep très discret (~10 %) sur Rich Black
-    p = os.path.join(D, 'assets', 'bg_story_1080x1920.jpg')
+    # Charte 3 bis (stories) : motif Kouakep à ~43 % comme les cartes (story sans photo : le motif doit se voir, remarque de Ronel du 17/12) sur Rich Black
+    p = os.path.join(D, 'assets', 'bg_story_annonce_1080x1920.jpg')
     if not os.path.exists(p):
-        old = (qc.W, qc.H, qc.BG_IMG, qc.TILE_ALPHA); qc.W, qc.H, qc.BG_IMG, qc.TILE_ALPHA = W, H, p, 26
+        old = (qc.W, qc.H, qc.BG_IMG, qc.TILE_ALPHA); qc.W, qc.H, qc.BG_IMG, qc.TILE_ALPHA = W, H, p, 110
         qc.build_bg(force=True); qc.W, qc.H, qc.BG_IMG, qc.TILE_ALPHA = old
     return Image.open(p).convert('RGBA')
 
