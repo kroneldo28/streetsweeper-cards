@@ -13,10 +13,11 @@ GOLD, WHITE, BLACK = (249, 181, 19), (255, 255, 255), (2, 25, 35)
 LOGO = os.path.expanduser('~/logo-kouakep-v2.png') if os.path.exists(os.path.expanduser('~/logo-kouakep-v2.png')) else '/home/claude/logo-kouakep-v2.png'
 
 def fond():
-    p = os.path.join(D, 'assets', 'bg_1080x1920.jpg')
+    # Charte 3 bis (stories) : motif Kouakep très discret (~10 %) sur Rich Black
+    p = os.path.join(D, 'assets', 'bg_story_1080x1920.jpg')
     if not os.path.exists(p):
-        old = (qc.W, qc.H, qc.BG_IMG); qc.W, qc.H, qc.BG_IMG = W, H, p
-        qc.build_bg(force=True); qc.W, qc.H, qc.BG_IMG = old
+        old = (qc.W, qc.H, qc.BG_IMG, qc.TILE_ALPHA); qc.W, qc.H, qc.BG_IMG, qc.TILE_ALPHA = W, H, p, 26
+        qc.build_bg(force=True); qc.W, qc.H, qc.BG_IMG, qc.TILE_ALPHA = old
     return Image.open(p).convert('RGBA')
 
 def wrap(d, mots, f, maxw):
@@ -29,12 +30,12 @@ def wrap(d, mots, f, maxw):
 
 def story(serie, accroche, ors, out):
     im = fond(); d = ImageDraw.Draw(im)
-    d.rounded_rectangle((22, 22, W - 23, H - 23), radius=18, outline=GOLD + (230,), width=3)
+    d.rounded_rectangle((28, 28, W - 29, H - 29), radius=18, outline=GOLD + (230,), width=3)
     lg = Image.open(LOGO).convert('RGBA'); lw = 230
-    lg = lg.resize((lw, int(lg.height * lw / lg.width)), Image.LANCZOS); im.alpha_composite(lg, (70, 270))
+    lg = lg.resize((lw, int(lg.height * lw / lg.width)), Image.LANCZOS); im.alpha_composite(lg, (70, 200))  # charte 3 bis : logo en haut à gauche, haut à y = 200
     # bandeau
     f1 = F('BaiJamjuree-Bold.ttf', 38); t1 = 'NOUVEAU SUR MA CHAÎNE WHATSAPP'
-    y = 540; d.text(((W - d.textlength(t1, font=f1)) / 2, y), t1, font=f1, fill=GOLD)
+    y = 360; d.text(((W - d.textlength(t1, font=f1)) / 2, y), t1, font=f1, fill=GOLD)
     d.line((W / 2 - 40, y + 70, W / 2 + 40, y + 70), fill=GOLD, width=4)
     f2 = F('BaiJamjuree-Regular.ttf', 44)
     d.text(((W - d.textlength(serie, font=f2)) / 2, y + 100), serie, font=f2, fill=WHITE)
@@ -45,7 +46,7 @@ def story(serie, accroche, ors, out):
         f = F('BaiJamjuree-Bold.ttf', sz); lines = wrap(d, accroche.split(), f, 900)
         if len(lines) <= 3 or sz <= 80: break
         sz -= 6
-    lh = int(sz * 1.15); ty = 800
+    lh = int(sz * 1.15); ty = y + 200
     for ln in lines:
         x = (W - d.textlength(' '.join(ln), font=f)) / 2
         for w in ln:
@@ -54,12 +55,13 @@ def story(serie, accroche, ors, out):
         ty += lh
     # appel + zone du sticker (laissée vide)
     f3 = F('BaiJamjuree-Regular.ttf', 40); t3 = 'Le texte complet, juste ici'
-    yc = max(ty + 60, 1130); d.text(((W - d.textlength(t3, font=f3)) / 2, yc), t3, font=f3, fill=WHITE)
+    yc = ty + 50; d.text(((W - d.textlength(t3, font=f3)) / 2, yc), t3, font=f3, fill=WHITE)
     ax = W / 2; ay = yc + 70
     d.line((ax, ay, ax, ay + 50), fill=GOLD, width=5); d.polygon([(ax - 16, ay + 40), (ax + 16, ay + 40), (ax, ay + 62)], fill=GOLD)
     # hashtag
     fh = ImageFont.truetype(FMI, 34); tag = '#TheStreetSweeper'
-    d.text((W - 150 - d.textlength(tag, font=fh), 1535), tag, font=fh, fill=GOLD)
+    # charte 3 bis : aligné à droite sur x = 1010, bas du texte à y = 1700
+    bb = d.textbbox((0, 0), tag, font=fh); d.text((1010 - bb[2], 1700 - bb[3]), tag, font=fh, fill=GOLD)
     im.convert('RGB').save(out, quality=94); print(out, 'zone sticker vers y =', int(ay + 90), 'à', int(ay + 290))
 
 if __name__ == '__main__':
