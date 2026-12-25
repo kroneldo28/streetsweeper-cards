@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 B = os.path.dirname(os.path.abspath(__file__))
 FB = os.path.join(B, 'fonts', 'BaiJamjuree-Bold.ttf'); FI = os.path.join(B, 'fonts', 'BaiJamjuree-MediumItalic.ttf')
 BG = os.path.join(B, 'assets', 'bg_1080x1920.jpg')
-LOGO = '/home/claude/logo-kouakep-v2.png' if os.path.exists('/home/claude/logo-kouakep-v2.png') else os.path.expanduser('~/logo-kouakep-v2.png')
+LOGO = os.path.join(B, 'assets', 'logo.png')
 GOLD = (249, 181, 19); WHITE = (255, 255, 255); S = 2
 
 def make(video, t, l1, l2, out, rect):
